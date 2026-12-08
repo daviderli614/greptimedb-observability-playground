@@ -45,6 +45,8 @@ SELECT * FROM service_error_rate_1m ORDER BY time_window DESC LIMIT 10;         
 
 Business metrics are also written over the OTLP pipeline; the exact table name depends on the GreptimeDB version and configuration. The `node-exporter → prometheus → GreptimeDB` pipeline stores each Prometheus metric as a table of the same name.
 
+Traces use the `greptime_trace_v2` model, which stores span/resource/scope attributes in `JSON2` columns. Query attributes with dot syntax and quote keys that contain dots, e.g. `resource_attributes."service.namespace" = 'opentelemetry-demo'`.
+
 ## Try a payment failure
 
 1. In [feature flags](http://localhost:18080/feature), set `paymentFailure` to `100%`. This affects all payment requests in the demo.
@@ -71,5 +73,5 @@ The verify script places an order and checks that traces/logs, host metrics, and
 - Request counts include only server spans. Business services report over OTLP to the otel-collector, which then writes to the external GreptimeDB over OTLP HTTP with Basic Auth.
 - `init-flows` creates the `service_error_rate_1m` Flow via SQL; it waits for the first trace before running `CREATE FLOW`.
 - If GreptimeDB has auth disabled: remove `extensions`, the `auth` block in each exporter, and `service.extensions` from `otelcol-config-greptime.yml`, and drop the username/password variables from `compose.greptime.yaml`.
-- The traces `x-greptime-pipeline-name: greptime_trace_v1` header requires a pipeline of the same name in the external GreptimeDB; otherwise remove that header or create the pipeline first.
+- Traces are ingested with `x-greptime-pipeline-name: greptime_trace_v2`, storing attributes in `JSON2` columns. If the external GreptimeDB already has a `greptime_trace_v1` `opentelemetry_traces` table, also set `x-greptime-trace-table-name` to a new table name, since v1 tables reject v2 writes.
 - The launcher uses the `greptime-demo` Compose project and stores generated files in `.runtime/`. Collector configuration is in [otelcol-config-greptime.yml](otelcol-config-greptime.yml); the Prometheus template is in [prometheus.yml](prometheus.yml).

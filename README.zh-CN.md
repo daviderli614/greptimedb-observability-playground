@@ -45,6 +45,8 @@ SELECT * FROM service_error_rate_1m ORDER BY time_window DESC LIMIT 10;         
 
 业务 metrics 也通过 OTLP 链路写入，具体表名取决于 GreptimeDB 版本与配置。`node-exporter → prometheus → GreptimeDB` 这条链路会把每个 Prometheus 指标存成同名表。
 
+Traces 使用 `greptime_trace_v2` 模型，span/resource/scope 属性存储在 `JSON2` 列中。查询属性请使用点号语法，并对含点号的键加引号，例如 `resource_attributes."service.namespace" = 'opentelemetry-demo'`。
+
 ## 演示支付故障
 
 1. 在[故障开关](http://localhost:18080/feature)中将 `paymentFailure` 设为 `100%`。该开关影响 demo 的所有支付请求。
@@ -71,5 +73,5 @@ python3 demo.py down
 - 请求量只统计 server spans。业务服务统一通过 OTLP 上报到 otel-collector，再经 OTLP HTTP（Basic Auth）写入外部 GreptimeDB。
 - `init-flows` 通过 SQL 创建 `service_error_rate_1m` Flow，并会等待第一条 trace 到达后再执行 `CREATE FLOW`。
 - 若 GreptimeDB 未开启认证：删除 `otelcol-config-greptime.yml` 中的 `extensions`、各 exporter 的 `auth` 以及 `service.extensions`，并去掉 `compose.greptime.yaml` 里的用户名/密码变量。
-- traces 的 `x-greptime-pipeline-name: greptime_trace_v1` 需要外部 GreptimeDB 存在同名 pipeline；否则去掉该 header 或先创建 pipeline。
+- traces 通过 `x-greptime-pipeline-name: greptime_trace_v2` 写入，属性存储在 `JSON2` 列中。若外部 GreptimeDB 已存在 `greptime_trace_v1` 的 `opentelemetry_traces` 表，请同时设置 `x-greptime-trace-table-name` 指向新表（v1 表会拒绝 v2 写入）。
 - 启动脚本使用 `greptime-demo` Compose 项目，生成文件保存在 `.runtime/`。Collector 配置见 [otelcol-config-greptime.yml](otelcol-config-greptime.yml)，Prometheus 模板见 [prometheus.yml](prometheus.yml)。
