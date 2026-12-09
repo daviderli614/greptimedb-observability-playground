@@ -34,7 +34,6 @@ exporters:
   otlphttp/traces:
     endpoint: ${env:GREPTIMEDB_ENDPOINT}
     headers:
-      # GreptimeDB 使用 greptime_trace_v2 pipeline，将 attributes 存为 JSON2 列。
       # 若外部库已由 greptime_trace_v1 创建过 opentelemetry_traces 表，需同时设置
       # x-greptime-trace-table-name 指向新表（v1 表会拒绝 v2 写入）。
       x-greptime-pipeline-name: greptime_trace_v2

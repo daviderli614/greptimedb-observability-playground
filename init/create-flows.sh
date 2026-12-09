@@ -12,7 +12,7 @@ sql() {
     -X POST "$GT/v1/sql" --data-urlencode "sql=$1"
 }
 
-# Wait for the business namespace, which may arrive after the first span.
+# Wait for the trace table to be created by the first span.
 i=0
 until sql "SELECT resource_attributes.\"service.namespace\" FROM opentelemetry_traces LIMIT 1" >/dev/null 2>&1; do
   i=$((i+1)); [ "$i" -ge 120 ] && { echo "opentelemetry_traces was not ready after 120 attempts"; exit 1; }
